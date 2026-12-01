@@ -1,0 +1,410 @@
+{
+  "application": "Nombro catalogue import",
+  "created": "2026-11-27",
+  "vat_rate": 20,
+  "products": [
+    {
+      "name": "Zebra TC27 neuf",
+      "product_code": "T27B6ABC2-A",
+      "manufacturer": "Zebra",
+      "supplier_ref": "T27B6ABC2-A",
+      "purchase_ht": 530,
+      "sale_ht": 629,
+      "service_ht": 90,
+      "photo": "images/01_zebra_tc27.jpg",
+      "competitors": [
+        {
+          "brand": "Solumag",
+          "ht": 722.1,
+          "url": "https://www.solumag.com/fr/terminaux-portables/12482-zebra-tc27-2d-se4710-capacitif-projete-2-pin-usb-c-bt-wifi-esim-5g-nfc-android-gms-noir-wcmtb-t27b6abc2-a6-5715063105047.html",
+          "source": "Prix public HT consulté le 27/11/2026. WCMTB-T27B6ABC2-A6, variante TC27 6 Go/64 Go, 2-pin."
+        },
+        {
+          "brand": "Gentag",
+          "ht": 786.0,
+          "url": "https://www.gentag.fr/terminaux-portables/petits-terminaux/zebra-tc27-ordinateur-mobile-tc27",
+          "source": "Prix public HT consulté le 27/11/2026. WCMTB-T27B6ABC2-A6, variante TC27 6 Go/64 Go, 2-pin."
+        },
+        {
+          "brand": "Clemsys",
+          "ht": 825.0,
+          "url": "https://www.clemsys.com/wcmtb-t27b6abc2-a6-zebra-tc22-tc27",
+          "source": "Prix public HT consulté le 27/11/2026. WCMTB-T27B6ABC2-A6, variante TC27 6 Go/64 Go, 2-pin."
+        }
+      ],
+      "notes": "Référence fournisseur recopiée de la photo. Solumag 649 € HT recopié de la photo, non revalidé. Gentag et Clemsys : tarifs publics consultés le 26/11/2026 pour WCMTB-T27B6ABC2-A6. La référence courte dans la photo ne précise pas la configuration complète."
+    },
+    {
+      "name": "Zebra TC22 neuf",
+      "product_code": "T22B6ABC2-A",
+      "manufacturer": "Zebra",
+      "supplier_ref": "T22B6ABC2-A",
+      "purchase_ht": 498.99,
+      "sale_ht": 582,
+      "service_ht": 90,
+      "photo": "images/02_zebra_tc22.jpg",
+      "competitors": [
+        {
+          "brand": "Solumag",
+          "ht": 746.17,
+          "url": "https://www.solumag.com/fr/terminaux-portables/12440-zebra-tc22-2d-imageur-se4710-usb-c-bt-wifi-nfc-android-gms-noir-wlmt0-t22b6abc2-a6-5715063104873.html",
+          "source": "Prix public HT consulté le 27/11/2026. WLMT0-T22B6ABC2-A6, variante TC22 6 Go/64 Go, 2-pin."
+        },
+        {
+          "brand": "Clemsys",
+          "ht": 839.0,
+          "url": "https://www.clemsys.com/lecteur-code-barre/terminal-portable-pda/android/wlmt0-t22b6abc2-a6-zebra-tc22-tc27",
+          "source": "Prix public HT vérifié le 27/11/2026 sur la référence exacte WLMT0-T22B6ABC2-A6, variante TC22 6 Go/64 Go, 2-pin."
+        }
+      ],
+      "notes": "Référence et prix Solumag/Clemsys recopiés de la photo et non revalidés. Gentag consulté le 26/11/2026, référence WLMT0-T22B6ABC2-A6. L’URL Solumag est à remplacer par la fiche exacte après confirmation de la variante."
+    },
+    {
+      "name": "Coque Zebra TC22/TC27",
+      "product_code": "SG-TC2L-BOOT-01",
+      "manufacturer": "Zebra",
+      "supplier_ref": "",
+      "purchase_ht": 43.38,
+      "sale_ht": 48.5,
+      "service_ht": 0,
+      "photo": "images/03_coque_tc22_tc27.jpg",
+      "competitors": [
+        {
+          "brand": "Gentag",
+          "ht": 52.1,
+          "url": "",
+          "source": "Prix public HT consulté le 27/11/2026. Référence SG-TC2L-BOOT-01 affichée à 52,10 € HT dans le catalogue Zebra. Page catalogue, pas une fiche directe. URL laissée vide dans Nombro : seule une page de catégorie a été trouvée, pas une fiche produit directe."
+        },
+        {
+          "brand": "Clemsys",
+          "ht": 52.69,
+          "url": "https://www.clemsys.com/sg-tc2l-boot-01-zebra-tc22-tc27",
+          "source": "Prix public HT consulté le 27/11/2026. Référence SG-TC2L-BOOT-01."
+        }
+      ],
+      "notes": "La référence SG-TC2L-BOOT-01 est une correspondance probable avec la coque de la photo, à confirmer avant commande. Prix internes recopiés de la photo."
+    },
+    {
+      "name": "Terminal Sunmi L3",
+      "product_code": "L3",
+      "manufacturer": "Sunmi",
+      "supplier_ref": "sunb-5",
+      "purchase_ht": 366,
+      "sale_ht": 455,
+      "service_ht": 90,
+      "photo": "images/04_sunmi_l3.jpg",
+      "competitors": [],
+      "notes": "Référence fournisseur recopiée telle quelle (lecture de la photo à confirmer : sunb-5). Plusieurs configurations L3 existent; aucun prix concurrent n’est renseigné faute de correspondance de variante confirmée."
+    },
+    {
+      "name": "Imprimante étiquettes Zebra ZD411",
+      "product_code": "ZD411D-ETH-ADV",
+      "manufacturer": "Zebra",
+      "supplier_ref": "ZD411D-ETH-ADV",
+      "purchase_ht": 340.46,
+      "sale_ht": 399,
+      "service_ht": 75,
+      "photo": "images/05_zebra_zd411.png",
+      "competitors": [
+        {
+          "brand": "Solumag",
+          "ht": 416.0,
+          "url": "https://www.solumag.com/fr/imprimantes-petits-volumes/3710-zebra-zd411-8-pts-mm-203-dpi-rtc-eplii-zplii-usb-usb-host-bt-ble-ethernet-zd4a022-d0ee00ez.html",
+          "source": "Prix public HT consulté le 27/11/2026. ZD4A022-D0EE00EZ : ZD411D 203 dpi, Ethernet, Bluetooth. Correspond à la configuration décrite par le code court."
+        }
+      ],
+      "notes": "Prix de concurrence recopiés de la photo, non revalidés. La variante exacte (direct thermique/transfert, Ethernet) est à confirmer; l’image est une photo générique de la gamme ZD411."
+    },
+    {
+      "name": "Imprimante ticket Epson TM-T20IV",
+      "product_code": "C31CL47102",
+      "manufacturer": "Epson",
+      "supplier_ref": "C31CL47102",
+      "purchase_ht": 107.53,
+      "sale_ht": 137,
+      "service_ht": 75,
+      "photo": "images/06_epson_tm_t20iv.png",
+      "competitors": [
+        {
+          "brand": "Solumag",
+          "ht": 182.0,
+          "url": "https://www.solumag.com/fr/imprimantes-thermiques/15548-epson-tm-t20ivmassicot-usb-rs232-ethernet-noir-8715946739045.html",
+          "source": "Prix public HT consulté le 27/11/2026. C31CL47102, Ethernet, USB, RS232."
+        },
+        {
+          "brand": "Clemsys",
+          "ht": 175.0,
+          "url": "https://www.clemsys.com/marque/epson/c31cl47102-epson-tm-t20iv",
+          "source": "Prix public HT consulté le 27/11/2026. C31CL47102, Ethernet, USB, RS232."
+        }
+      ],
+      "notes": "Prix concurrents recopiés de la photo et non revalidés. Le modèle C31CL47102 semble désigner une variante de TM-T20IV; vérifier l’interface incluse."
+    },
+    {
+      "name": "Socle de charge Zebra TC22/TC27 5 emplacements",
+      "product_code": "CRD-TC2L-BS5CO-01",
+      "manufacturer": "Zebra",
+      "supplier_ref": "CRD-TC2L-BS5CO-01",
+      "purchase_ht": 387.71,
+      "sale_ht": 440,
+      "service_ht": 0,
+      "photo": "images/07_zebra_cradle.jpg",
+      "competitors": [
+        {
+          "brand": "Clemsys",
+          "ht": 582.0,
+          "url": "https://www.clemsys.com/crd-tc2l-bs5co-01-zebra-tc22-tc27",
+          "source": "Prix public HT consulté le 27/11/2026. CRD-TC2L-BS5CO-01, socle 5 emplacements. Alimentation vendue séparément."
+        }
+      ],
+      "notes": "Prix concurrents recopiés de la photo, non revalidés. L’image montre le format de socle de la famille TC22/TC27, pas le chargeur 5 emplacements exact."
+    },
+    {
+      "name": "Écran tactile iiyama 22 pouces",
+      "product_code": "T2254MSC-B2AG",
+      "manufacturer": "iiyama",
+      "supplier_ref": "T2254MSCB2AG",
+      "purchase_ht": 200.02,
+      "sale_ht": 304,
+      "service_ht": 0,
+      "photo": "images/08_iiyama_touch.jpg",
+      "competitors": [
+        {
+          "brand": "Clemsys",
+          "ht": 280.0,
+          "url": "https://www.clemsys.com/ecran-tactile-iiyama-prolite-t22xx",
+          "source": "Prix public HT consulté le 27/11/2026. T2254MSC-B2AG, écran tactile 21,5 pouces."
+        }
+      ],
+      "notes": "Référence normalisée avec tirets d’après la référence photographiée. Solumag 304 € HT recopié de la photo, non revalidé. Une variante iiyama très proche est illustrée."
+    },
+    {
+      "name": "Afficheur client Aures OLC10",
+      "product_code": "OLC10",
+      "manufacturer": "Aures",
+      "supplier_ref": "OLC10",
+      "purchase_ht": 195,
+      "sale_ht": 270,
+      "service_ht": 25,
+      "photo": "images/09_aures_olc10.jpg",
+      "competitors": [
+        {
+          "brand": "Clemsys",
+          "ht": 319.0,
+          "url": "",
+          "source": "Prix public HT consulté le 27/11/2026. AURES OLC 10.1, prix HT de la gamme affiché sur la page catalogue. URL laissée vide dans Nombro : seule une page de catégorie a été trouvée, pas une fiche produit directe."
+        }
+      ],
+      "notes": "La photo ne précise pas la taille ni la référence complète; l’image correspond à une fiche OLC 10.1 pouces. Prix concurrence recopié, non revalidé."
+    },
+    {
+      "name": "Imprimante tickets et chèques Epson TM-H6000VI",
+      "product_code": "EPS6006-8",
+      "manufacturer": "Epson",
+      "supplier_ref": "EPS6006-8",
+      "purchase_ht": 445.5,
+      "sale_ht": 574,
+      "service_ht": 75,
+      "photo": "images/10_epson_tmh6000vi.png",
+      "competitors": [
+        {
+          "brand": "Solumag",
+          "ht": 531.0,
+          "url": "https://www.solumag.com/fr/imprimantes-multifonctions/15579-modele-epson-tm-h6000vi-nouvelle-version-8715946733395.html",
+          "source": "Prix public HT consulté le 27/11/2026. Référence constructeur C31CL25102; EPS6006-8 ne correspond pas au SKU Epson visible."
+        },
+        {
+          "brand": "Gentag",
+          "ht": 608.21,
+          "url": "https://www.gentag.fr/imprimantes/imprimantes-tickets/epson-tm-h6000vi-imprimante-ticket-et-cheque",
+          "source": "Prix public HT consulté le 27/11/2026. Référence constructeur C31CL25102; EPS6006-8 ne correspond pas au SKU Epson visible."
+        },
+        {
+          "brand": "Clemsys",
+          "ht": 672.0,
+          "url": "https://www.clemsys.com/c31cl25102-epson-tm-h6000vi",
+          "source": "Prix public HT consulté le 27/11/2026. Référence constructeur C31CL25102; EPS6006-8 ne correspond pas au SKU Epson visible."
+        }
+      ],
+      "notes": "La référence EPS6006-8 semble être une référence distributeur, pas la référence constructeur Epson; les prix concurrents sont recopiés de la photo. Vérifier la connectique et la variante avant achat."
+    },
+    {
+      "name": "Lecteur Datalogic QuickScan QBT2131",
+      "product_code": "QBT2131",
+      "manufacturer": "Datalogic",
+      "supplier_ref": "",
+      "purchase_ht": 128.24,
+      "sale_ht": 153,
+      "service_ht": 30,
+      "photo": "images/11_datalogic_qbt2131.jpg",
+      "competitors": [
+        {
+          "brand": "Solumag",
+          "ht": 157.0,
+          "url": "https://www.solumag.com/fr/lecteurs-sans-fil/2546-datalogic-quickscan-i-qbt2131-bt-1d-bt-multi-if-avec-support-noir-0000112096105.html",
+          "source": "Prix public HT consulté le 27/11/2026. QBT2131-BK avec support; câble et alimentation à commander séparément."
+        },
+        {
+          "brand": "Gentag",
+          "ht": 149.12,
+          "url": "",
+          "source": "Prix public HT consulté le 27/11/2026. QuickScan-QBT2131 affiché au catalogue, variante/kit non précisé sur la page de catégorie. URL laissée vide dans Nombro : seule une page de catégorie a été trouvée, pas une fiche produit directe."
+        }
+      ],
+      "notes": "Gentag vérifié en ligne le 26/11/2026. Solumag et Clemsys recopiés de la photo, non revalidés. La photo ne précise pas le kit exact."
+    },
+    {
+      "name": "Lecteur Datalogic QuickScan QD2220",
+      "product_code": "QD2220",
+      "manufacturer": "Datalogic",
+      "supplier_ref": "",
+      "purchase_ht": 50.94,
+      "sale_ht": 56,
+      "service_ht": 30,
+      "photo": "images/12_datalogic_qd2220.jpg",
+      "competitors": [
+        {
+          "brand": "Solumag",
+          "ht": 49.2,
+          "url": "https://www.solumag.com/fr/lecteurs-filaires/14570-quickscan-i-2220-series-1d-imageur-usb-noir-9900003682962.html",
+          "source": "Prix public HT consulté le 27/11/2026. QD2220-BK nu, câble à commander séparément."
+        },
+        {
+          "brand": "Clemsys",
+          "ht": 48.0,
+          "url": "https://www.clemsys.com/marque/datalogic/lecteur-code-barre-sans-fil-datalogic-quickscan-qd2200",
+          "source": "Prix public HT consulté le 27/11/2026. QD2220-BK nu, câble à commander séparément."
+        }
+      ],
+      "notes": "Prix concurrents recopiés de la photo, non revalidés. Référence constructeur exacte (kit/câble/support) non visible."
+    },
+    {
+      "name": "Lecteur Datalogic QuickScan QD2590 2D",
+      "product_code": "QD2590",
+      "manufacturer": "Datalogic",
+      "supplier_ref": "",
+      "purchase_ht": 87.98,
+      "sale_ht": 99,
+      "service_ht": 30,
+      "photo": "images/13_datalogic_qd2590.jpg",
+      "competitors": [],
+      "notes": "Prix Solumag/Clemsys recopiés de la photo et non revalidés. Gentag affiche 156,29 € HT pour la gamme QuickScan QD2500; vérifier la déclinaison QD2590 exacte."
+    },
+    {
+      "name": "Lecteur sans fil Datalogic QuickScan QM2500 2D",
+      "product_code": "QM2500",
+      "manufacturer": "Datalogic",
+      "supplier_ref": "",
+      "purchase_ht": 150.15,
+      "sale_ht": 193,
+      "service_ht": 30,
+      "photo": "images/14_datalogic_qm2500.jpg",
+      "competitors": [
+        {
+          "brand": "Gentag",
+          "ht": 174.6,
+          "url": "",
+          "source": "Prix public HT consulté le 27/11/2026. QuickScan-QM2500, scanner radio 1D/2D; variante/kit non précisé sur la page de catégorie. URL laissée vide dans Nombro : seule une page de catégorie a été trouvée, pas une fiche produit directe."
+        },
+        {
+          "brand": "Clemsys",
+          "ht": 177.0,
+          "url": "",
+          "source": "Prix public HT consulté le 27/11/2026. Datalogic QuickScan QM2500, prix « à partir de »; variante/kit à confirmer. URL laissée vide dans Nombro : seule une page de catégorie a été trouvée, pas une fiche produit directe."
+        }
+      ],
+      "notes": "Tarif Gentag vérifié le 26/11/2026. Solumag et Clemsys recopiés de la photo, non revalidés. La version / le kit du lecteur reste à préciser."
+    },
+    {
+      "name": "Afficheur client Bixolon",
+      "product_code": "BCD-2000",
+      "manufacturer": "Bixolon",
+      "supplier_ref": "",
+      "purchase_ht": 76.37,
+      "sale_ht": 119,
+      "service_ht": 30,
+      "photo": "images/15_bixolon_display.jpg",
+      "competitors": [],
+      "notes": "La photo ne donne pas le modèle Bixolon; l’image illustre le BCD-2000, modèle indicatif à confirmer. Prix Clemsys recopié et non revalidé."
+    },
+    {
+      "name": "Lecteur de caisse Datalogic Magellan 3450",
+      "product_code": "M3450-010200-07604",
+      "manufacturer": "Datalogic",
+      "supplier_ref": "M3450-010200-07604",
+      "purchase_ht": 243,
+      "sale_ht": 449,
+      "service_ht": 30,
+      "photo": "images/16_magellan_3450.jpg",
+      "competitors": [
+        {
+          "brand": "Solumag",
+          "ht": 575.0,
+          "url": "https://www.solumag.com/fr/lecteurs-fixes/1886-datalogic-magellan-3450vsi-2d-multi-if-en-kit-usb-gris-fonce-m3450-010200-07604.html",
+          "source": "Prix public HT consulté le 27/11/2026. M3450-010200-07604, kit USB gris foncé."
+        }
+      ],
+      "notes": "Le tarif Solumag actuel vérifié pour la référence affichée est 575 € HT, différent des 487 € HT de la photo. Gentag et Clemsys sont recopiés de la photo et non revalidés. Vérifier que la variante est bien celle du code M3450-010200-07604."
+    },
+    {
+      "name": "Lecteur de caisse Datalogic Magellan 3550",
+      "product_code": "Magellan 3550HSi",
+      "manufacturer": "Datalogic",
+      "supplier_ref": "",
+      "purchase_ht": 545.58,
+      "sale_ht": 649,
+      "service_ht": 30,
+      "photo": "images/17_magellan_3550.png",
+      "competitors": [
+        {
+          "brand": "Gentag",
+          "ht": 710.78,
+          "url": "",
+          "source": "Prix public HT consulté le 27/11/2026. Magellan-3550HSi affiché au catalogue; référence de kit non précisée. URL laissée vide dans Nombro : seule une page de catégorie a été trouvée, pas une fiche produit directe."
+        },
+        {
+          "brand": "Clemsys",
+          "ht": 477.0,
+          "url": "",
+          "source": "Prix public HT consulté le 27/11/2026. Magellan 3550HSi, prix « à partir de »; variante de kit à confirmer. URL laissée vide dans Nombro : seule une page de catégorie a été trouvée, pas une fiche produit directe."
+        }
+      ],
+      "notes": "L’image du tableau ne fournit pas de référence complète; l’image sélectionnée montre un Magellan 3550HSi, variante à confirmer."
+    },
+    {
+      "name": "Imprimante étiquettes Zebra ZD230",
+      "product_code": "ZD23042-30EC00EZ",
+      "manufacturer": "Zebra",
+      "supplier_ref": "ZD23042-30EC00EZ",
+      "purchase_ht": 224.69,
+      "sale_ht": 279,
+      "service_ht": 75,
+      "photo": "images/18_zebra_zd230.png",
+      "competitors": [
+        {
+          "brand": "Solumag",
+          "ht": 290.0,
+          "url": "https://www.solumag.com/fr/imprimantes-petits-volumes/368-modele-zebra-zd230-imprimante-etiquette-de-4-5704174330813.html",
+          "source": "Prix public HT vérifié le 27/11/2026 sur la variante exacte ZD23042-30EC00EZ, transfert thermique, USB + Ethernet."
+        },
+        {
+          "brand": "Clemsys",
+          "ht": 278.0,
+          "url": "https://www.clemsys.com/imprimante-etiquette-zebra-zd230",
+          "source": "Prix public HT vérifié le 27/11/2026 sur la variante exacte ZD23042-30EC00EZ, transfert thermique, USB + Ethernet; la page affiche aussi des variantes moins chères."
+        }
+      ],
+      "notes": "La variante exacte de cette fiche est ZD23042-30EC00EZ (transfert thermique, USB + Ethernet). Chez Clemsys, le prix de 266 € HT concerne d’autres variantes; celle-ci est affichée à 278 € HT."
+    }
+  ],
+  "price_research": {
+    "checked": "2026-11-27",
+    "currency": "EUR",
+    "basis": "Prix publics HT affichés sur les fiches ou catalogues des fournisseurs.",
+    "retailers": [
+      "Solumag",
+      "Gentag",
+      "Clemsys"
+    ]
+  }
+}

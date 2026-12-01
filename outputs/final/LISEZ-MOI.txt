@@ -1,0 +1,16 @@
+NOMBRO FINAL - INSTALLATION SIMPLE
+
+Préparation : restaure d’abord l’ancien dossier Nombro depuis la Corbeille si nécessaire. Décompresse ensuite le dossier final DANS le dossier Nombro existant. Tu obtiens Nombro/final/; le dossier final voisin peut alors récupérer automatiquement la base, les photos et la clé de session de Nombro/instance.
+
+Commandes sur le PC serveur :
+1. cd "/home/stagiaire/Téléchargements/Nombro-V-SERV/outputs/Nombro-transfert/Nombro/final"
+2. bash installer_serveur.sh
+
+L’installateur installe les dépendances, reprend la base existante si elle se trouve dans le dossier Nombro parent, installe et démarre le service, active les sauvegardes quotidiennes à 13 h et affiche l’adresse réseau.
+
+Après avoir ouvert Nombro et choisi/créé le compte, importer les produits à la main :
+  .venv/bin/python import_catalogue.py --list-users
+  .venv/bin/python import_catalogue.py --email 'adresse-du-compte'
+
+Le dossier contient 18 fiches extraites de la photo, leurs photos, références et comparatifs. Les tarifs recopiés de la photo ne sont pas tous réactualisés; les notes signalent ceux qui ont été vérifiés et les variantes à confirmer.
+Inscription entreprise : les nouveaux comptes dont l’adresse se termine par @amopi.net reçoivent automatiquement les 18 produits du catalogue et leurs photos. Les comptes déjà créés ne sont pas modifiés.

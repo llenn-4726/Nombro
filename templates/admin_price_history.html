@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Évolution des prix · Nombro{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{{ url_for('admin_backups') }}">Sauvegardes</a><span>/</span> Évolution des prix</div>
+<section class="admin-page history-admin-page">
+  <header class="admin-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> HISTORIQUE</div><h1>Évolution des prix d’achat</h1><p>Historique des snapshots disponibles sur 6 ou 12 mois.</p></div><a class="button button-outline" href="{{ url_for('admin_backups') }}">← Historique des sauvegardes</a></header>
+  <form class="history-filter" method="get">
+    <label>Produit<select name="produit" onchange="this.form.submit()">{% for product in products %}<option value="{{ product.product_id }}" {% if product_id == product.product_id|string %}selected{% endif %}>{{ product.product_name }} — {{ product.email }}</option>{% endfor %}</select></label>
+    <label>Période<select name="jours" onchange="this.form.submit()"><option value="180" {% if days == 180 %}selected{% endif %}>6 mois</option><option value="365" {% if days == 365 %}selected{% endif %}>12 mois</option></select></label>
+  </form>
+  {% if selected_product and history %}
+  <section class="admin-panel price-chart-panel"><div class="admin-panel-heading"><div><span class="card-kicker">{{ selected_product.email }}</span><h2>{{ selected_product.product_name }}</h2></div><strong>{{ history[-1].purchase_ttc|localized_number }} € TTC</strong></div>
+    <svg class="price-chart" viewBox="0 0 760 230" role="img" aria-label="Évolution du prix d’achat TTC">
+      <line x1="40" y1="190" x2="720" y2="190" class="chart-axis"/><line x1="40" y1="35" x2="40" y2="190" class="chart-axis"/>
+      {% if chart_points|length > 1 %}<polyline class="chart-line" points="{% for point in chart_points %}{{ point.x }},{{ point.y }} {% endfor %}"/>{% endif %}
+      {% for point in chart_points %}<circle class="chart-point" cx="{{ point.x }}" cy="{{ point.y }}" r="4"><title>{{ point.date|replace('T',' ') }} — {{ point.price|localized_number }} € TTC</title></circle>{% endfor %}
+      {% if chart_points %}<text x="40" y="218" class="chart-label">{{ chart_points[0].date[:10] }}</text><text x="720" y="218" text-anchor="end" class="chart-label">{{ chart_points[-1].date[:10] }}</text>{% endif %}
+    </svg>
+    <div class="chart-legend"><span class="chart-key"></span> Prix d’achat TTC · {{ history|length }} point(s)</div>
+  </section>
+  <section class="admin-panel"><div class="admin-panel-heading"><div><span class="card-kicker">DÉTAIL DES CAPTURES</span><h2>Valeurs enregistrées</h2></div></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Phase</th><th>Achat TTC</th><th>Vente TTC</th><th>Note</th></tr></thead><tbody>{% for row in history|reverse %}<tr><td>{{ row.captured_at|replace('T',' ') }}</td><td>{{ row.phase|replace('-', ' ')|capitalize }}</td><td>{{ row.purchase_ttc|localized_number }} €</td><td>{{ row.sale_ttc|localized_number }} €</td><td>{{ row.note or '—' }}</td></tr>{% endfor %}</tbody></table></div></section>
+  {% else %}<div class="admin-panel"><h2>Aucune donnée historique</h2><p>Le graphique apparaîtra après le premier snapshot planifié ou manuel.</p></div>{% endif %}
+</section>
+{% endblock %}

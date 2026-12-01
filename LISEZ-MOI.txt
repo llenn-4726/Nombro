@@ -1,0 +1,92 @@
+NOMBRO — VERSION SERVEUR COMPLÈTE
+Version préparée le 30 novembre 2026.
+
+INSTALLATION / MISE À JOUR
+Cette archive contient le code et les photos, mais aucune base, aucun mot de passe,
+aucune clé secrète et aucune donnée personnelle. Décompresse-la dans le dossier
+Nombro du serveur : les fichiers de instance/ déjà présents sont conservés.
+
+Sur le serveur Linux de stagiaire :
+  unzip -o "/home/stagiaire/Téléchargements/Nombro-serveur-simple-complet-2026-11-30.zip" -d "/home/stagiaire/Téléchargements/Nombro-serveur-simple"
+  cd "/home/stagiaire/Téléchargements/Nombro-serveur-simple"
+  bash installer_serveur.sh
+
+L’installateur crée l’environnement Python s’il manque, sauvegarde puis migre une
+base existante, crée ou vérifie le compte administrateur et installe le service.
+Si aucun compte n’existe, il demande le nom, l’adresse et un mot de passe admin.
+Une adresse @amopi.net reçoit les 18 produits et leurs photos. Sur une base qui
+contient déjà des comptes sans admin actif, l’installateur demande lequel promouvoir.
+
+OUVRIR NOMBRO
+L’installateur affiche l’adresse locale du serveur. Sur le serveur :
+  http://localhost:5000
+Depuis un autre PC du même réseau :
+  http://ADRESSE-IP-AFFICHÉE:5000
+
+FONCTIONS INCLUSES
+- Comptes fermés à l’inscription publique. L’admin crée, suspend, réactive,
+  réinitialise ou supprime les comptes; il attribue le rôle admin ou utilisateur.
+- Lien e-mail à usage unique valable 24 heures pour configurer ou réinitialiser
+  le mot de passe. Tous les domaines destinataires sont acceptés, notamment Gmail,
+  @amopi.net et @amopi.fr.
+- Catalogue de démarrage de 18 références avec les photos fournies et les tarifs
+  concurrents disponibles au relevé du 27 novembre 2026. Les prix peuvent évoluer.
+  Le rapport RAPPORT-CHANGEMENTS.md détaille les références, sources et points
+  incertains; comparatif-prix.csv contient le tableau. 20 offres ont une URL de fiche produit directe; 7 tarifs issus d’une catégorie
+  gardent un lien vide dans Nombro. Les offres ambiguës ne confirment ni la variante
+  ni la disponibilité.
+- Les nouveaux comptes créés via l’admin dont l’adresse finit par @amopi.net
+  reçoivent le catalogue et les photos automatiquement à la configuration du mot
+  de passe. Les comptes existants ne sont pas modifiés à l’installation.
+- Mode de secours hors-ligne pour les modifications de la grille et les formulaires
+  produit lorsque la page est déjà ouverte : les champs sont gardés dans le
+  navigateur et renvoyés au retour du serveur. Une photo sélectionnée n’est pas
+  conservée après fermeture ou rechargement de la page.
+- Sauvegarde complète quotidienne à 13 h, contrôlée, comprenant la base, les photos
+  et la clé de session; conservation de 30 jours par défaut.
+- Captures avant/après des prix chaque jour à 2 h; conservation d’un an, page admin
+  d’historique et restauration des prix pour les fiches toujours présentes.
+- Vérification hebdomadaire le lundi à 13 h 30 des liens concurrents déjà enregistrés.
+  Le script n’écrit un tarif que s’il confirme un produit, une référence et un prix
+  HT/TTC non ambigu. Il ne consulte pas un catalogue API/EDI et ne remplace pas les
+  liens manquants ou les prix des fournisseurs par une estimation.
+- Grille modifiable, fiches produit, photos, import/export et calculs de marge.
+
+CONFIGURER L’ENVOI D’E-MAIL
+Pour permettre l’envoi des liens de compte, configure un compte SMTP dans
+instance/mail.env :
+  cp instance/mail.env.example instance/mail.env
+  nano instance/mail.env
+  chmod 600 instance/mail.env
+Renseigne l’hôte, le port, l’identifiant et le mot de passe SMTP de la messagerie
+expéditrice, puis NOMBRO_PUBLIC_URL avec l’adresse serveur accessible des clients.
+Redémarre le service :
+  systemctl --user restart nombro-server.service
+Les adresses des destinataires peuvent être de n’importe quel domaine. Configure
+le SMTP avant de créer les comptes; sinon les comptes restent en attente et l’admin
+devra renvoyer leur lien une fois la messagerie configurée.
+
+METTRE À JOUR LES OFFRES D’UN COMPTE EXISTANT
+La mise à jour automatique ne remplace pas les fiches déjà présentes à l’installation.
+Pour appliquer le catalogue aux 18 fiches d’un compte (fait une sauvegarde avant) :
+  systemctl --user stop nombro-server.service
+  .venv/bin/python mettre_a_jour_concurrence.py --email "adresse-du-compte"
+  systemctl --user start nombro-server.service
+Pour ajouter les produits manquants sans remplacer les fiches :
+  .venv/bin/python import_catalogue.py --list-users
+  .venv/bin/python import_catalogue.py --email "adresse-du-compte"
+
+COMMANDES UTILES
+  systemctl --user status nombro-server.service --no-pager -l
+  systemctl --user restart nombro-server.service
+  systemctl --user list-timers --all
+  systemctl --user start nombro-backup.service
+  systemctl --user start nombro-price-archive.service
+  systemctl --user start nombro-price-check.service
+  .venv/bin/python nombro_backup.py restore "instance/backups/nombro-backup-AAAA/MM/JJ-HHMMSS.zip"
+  journalctl --user -u nombro-server.service -n 50 --no-pager
+  journalctl --user -u nombro-price-check.service -n 50 --no-pager
+
+Le service démarre automatiquement après redémarrage du serveur. L’installateur
+active linger si le compte permet sudo; sinon lance une fois :
+  sudo loginctl enable-linger stagiaire

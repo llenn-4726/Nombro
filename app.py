@@ -1,16 +1,21 @@
 import errno
 import hashlib
 import hmac
+import html
 import os
 import csv
 import io
 import json
 import math
 import secrets
+import shutil
+import smtplib
 import sqlite3
+import ssl
 import time
 import zipfile
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 from functools import wraps
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -302,6 +307,76 @@ def json_object():
     return payload if isinstance(payload, dict) else {}
 
 
+def smtp_settings():
+    """Read mail settings from the process environment or private instance/mail.env."""
+    values = {}
+    config_path = INSTANCE_DIR / "mail.env"
+    if config_path.is_file():
+        for raw_line in config_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+                value = value[1:-1]
+            values[key.strip()] = value
+    keys = ("NOMBRO_SMTP_HOST", "NOMBRO_SMTP_PORT", "NOMBRO_SMTP_USERNAME",
+            "NOMBRO_SMTP_PASSWORD", "NOMBRO_SMTP_FROM", "NOMBRO_SMTP_STARTTLS",
+            "NOMBRO_SMTP_SSL", "NOMBRO_PUBLIC_URL")
+    return {key: os.environ.get(key, values.get(key, "")) for key in keys}
+
+
+def send_account_setup_email(email, name, token):
+    settings = smtp_settings()
+    required = ("NOMBRO_SMTP_HOST", "NOMBRO_SMTP_FROM", "NOMBRO_PUBLIC_URL")
+    if any(not settings[key].strip() for key in required):
+        raise RuntimeError("SMTP incomplet : configurez NOMBRO_SMTP_HOST, NOMBRO_SMTP_FROM et NOMBRO_PUBLIC_URL dans instance/mail.env.")
+    base_url = settings["NOMBRO_PUBLIC_URL"].strip().rstrip("/")
+    parsed = urlsplit(base_url)
+    if (parsed.scheme not in {"http", "https"} or not parsed.netloc or parsed.username
+            or parsed.password or parsed.query or parsed.fragment):
+        raise RuntimeError("NOMBRO_PUBLIC_URL doit être une URL HTTP(S) valide sans identifiants.")
+    setup_url = base_url + url_for("set_account_password", token=token)
+    host = settings["NOMBRO_SMTP_HOST"].strip()
+    try:
+        port = int(settings["NOMBRO_SMTP_PORT"] or "587")
+    except ValueError as error:
+        raise RuntimeError("NOMBRO_SMTP_PORT doit être un numéro de port.") from error
+    use_ssl = settings["NOMBRO_SMTP_SSL"].strip().lower() in {"1", "true", "yes", "oui"}
+    use_starttls = settings["NOMBRO_SMTP_STARTTLS"].strip().lower() not in {"0", "false", "no", "non"}
+    message = EmailMessage()
+    message["Subject"] = "Configurez votre accès à Nombro"
+    message["From"] = settings["NOMBRO_SMTP_FROM"].strip()
+    message["To"] = email
+    greeting = f"Bonjour {name},\n\n" if name else "Bonjour,\n\n"
+    message.set_content(greeting + "Votre accès à Nombro est prêt. Choisissez votre mot de passe en ouvrant ce lien :\n\n"
+                        + setup_url + "\n\nCe lien est valable 24 heures et ne peut être utilisé qu'une fois.\n")
+    message.add_alternative(
+        f"<p>{html.escape(greeting.strip())}</p><p>Votre accès à Nombro est prêt. Choisissez votre mot de passe en cliquant ici :</p>"
+        f"<p><a href=\"{html.escape(setup_url, quote=True)}\">Configurer mon mot de passe</a></p>"
+        "<p>Ce lien est valable 24 heures et ne peut être utilisé qu'une fois.</p>", subtype="html")
+    timeout = 20
+    client_class = smtplib.SMTP_SSL if use_ssl else smtplib.SMTP
+    kwargs = {"timeout": timeout}
+    if use_ssl:
+        kwargs["context"] = ssl.create_default_context()
+    with client_class(host, port, **kwargs) as client:
+        client.ehlo()
+        if not use_ssl and use_starttls:
+            client.starttls(context=ssl.create_default_context())
+            client.ehlo()
+        username = settings["NOMBRO_SMTP_USERNAME"].strip()
+        password = settings["NOMBRO_SMTP_PASSWORD"]
+        if username:
+            if not password:
+                raise RuntimeError("NOMBRO_SMTP_PASSWORD manque dans instance/mail.env.")
+            client.login(username, password)
+        refused = client.send_message(message)
+        if refused:
+            raise RuntimeError("Le serveur SMTP a refusé le destinataire.")
+
+
 @app.teardown_appcontext
 def close_db(_error=None):
     db = g.pop("db", None)
@@ -322,6 +397,11 @@ def init_db():
             language TEXT NOT NULL DEFAULT 'fr',
             min_margin_percent REAL NOT NULL DEFAULT 0,
             session_version INTEGER NOT NULL DEFAULT 0,
+            role TEXT NOT NULL DEFAULT 'user',
+            is_active INTEGER NOT NULL DEFAULT 1,
+            must_change_password INTEGER NOT NULL DEFAULT 0,
+            setup_token_hash TEXT,
+            setup_token_expires_at INTEGER,
             password_hash TEXT NOT NULL,
             created_at TEXT NOT NULL
         );
@@ -382,6 +462,31 @@ def init_db():
             changes_json TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_product_change_log_product ON product_change_log(user_id, product_id, changed_at DESC);
+        CREATE TABLE IF NOT EXISTS price_snapshots (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            captured_at TEXT NOT NULL,
+            phase TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            triggered_by INTEGER
+        );
+        CREATE INDEX IF NOT EXISTS idx_price_snapshots_time ON price_snapshots(captured_at DESC);
+        CREATE TABLE IF NOT EXISTS price_snapshot_items (
+            snapshot_id INTEGER NOT NULL REFERENCES price_snapshots(id) ON DELETE CASCADE,
+            user_id INTEGER NOT NULL,
+            product_id INTEGER NOT NULL,
+            product_name TEXT NOT NULL,
+            product_code TEXT NOT NULL DEFAULT '',
+            purchase_price REAL NOT NULL DEFAULT 0,
+            sale_price REAL NOT NULL DEFAULT 0,
+            purchase_ttc REAL,
+            sale_ttc REAL,
+            vat_rate REAL NOT NULL DEFAULT 20,
+            extra_cost_ttc REAL NOT NULL DEFAULT 0,
+            service_cost_ttc REAL NOT NULL DEFAULT 0,
+            competitors_json TEXT NOT NULL DEFAULT '[]',
+            PRIMARY KEY(snapshot_id, product_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_price_snapshot_items_product ON price_snapshot_items(product_id, snapshot_id);
     """)
     # Keep existing local accounts working when the profile fields are added.
     columns = {row["name"] for row in db.execute("PRAGMA table_info(users)")}
@@ -400,6 +505,16 @@ def init_db():
         db.execute("ALTER TABLE users ADD COLUMN min_margin_percent REAL NOT NULL DEFAULT 0")
     if "session_version" not in columns:
         db.execute("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 0")
+    if "role" not in columns:
+        db.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'")
+    if "is_active" not in columns:
+        db.execute("ALTER TABLE users ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1")
+    if "must_change_password" not in columns:
+        db.execute("ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0")
+    if "setup_token_hash" not in columns:
+        db.execute("ALTER TABLE users ADD COLUMN setup_token_hash TEXT")
+    if "setup_token_expires_at" not in columns:
+        db.execute("ALTER TABLE users ADD COLUMN setup_token_expires_at INTEGER")
     product_columns = {row["name"] for row in db.execute("PRAGMA table_info(products)")}
     for column, definition in (
         ("purchase_ttc", "REAL"),
@@ -437,6 +552,62 @@ def init_db():
     db.commit()
 
 
+PRICE_SNAPSHOT_FIELDS = (
+    "purchase_price", "sale_price", "purchase_ttc", "sale_ttc", "vat_rate",
+    "extra_cost_ttc", "service_cost_ttc", "competitors_json",
+)
+
+
+def create_price_snapshot(db, phase, note="", triggered_by=None, captured_at=None):
+    """Store a full price state for every product without changing the live catalog."""
+    captured_at = captured_at or datetime.now().astimezone().isoformat(timespec="seconds")
+    cursor = db.execute(
+        "INSERT INTO price_snapshots (captured_at, phase, note, triggered_by) VALUES (?, ?, ?, ?)",
+        (captured_at, phase, note[:300], triggered_by),
+    )
+    snapshot_id = cursor.lastrowid
+    db.execute("""INSERT INTO price_snapshot_items
+        (snapshot_id, user_id, product_id, product_name, product_code, purchase_price, sale_price,
+         purchase_ttc, sale_ttc, vat_rate, extra_cost_ttc, service_cost_ttc, competitors_json)
+        SELECT ?, user_id, id, name, product_code, purchase_price, sale_price,
+               purchase_ttc, sale_ttc, vat_rate, extra_cost_ttc, service_cost_ttc, competitors_json
+        FROM products""", (snapshot_id,))
+    cutoff = (datetime.now().astimezone() - timedelta(days=365)).isoformat(timespec="seconds")
+    db.execute("DELETE FROM price_snapshots WHERE captured_at < ?", (cutoff,))
+    return snapshot_id
+
+
+def restore_price_snapshot(db, snapshot_id, actor_user_id):
+    """Restore saved price fields for products that still exist; preserve other product data."""
+    snapshot = db.execute("SELECT id, captured_at FROM price_snapshots WHERE id = ?", (snapshot_id,)).fetchone()
+    if not snapshot:
+        return None
+    items = db.execute("SELECT * FROM price_snapshot_items WHERE snapshot_id = ?", (snapshot_id,)).fetchall()
+    restored = 0
+    now = datetime.now().astimezone().isoformat(timespec="seconds")
+    for item in items:
+        current = db.execute(
+            "SELECT * FROM products WHERE id = ? AND user_id = ?", (item["product_id"], item["user_id"])
+        ).fetchone()
+        if not current:
+            continue
+        changed = any(current[field] != item[field] for field in PRICE_SNAPSHOT_FIELDS)
+        if not changed:
+            continue
+        db.execute("""INSERT INTO price_history
+            (user_id, product_id, changed_at, old_purchase_ttc, old_sale_ttc, old_vat_rate,
+             new_purchase_ttc, new_sale_ttc, new_vat_rate)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (item["user_id"], item["product_id"], now,
+             current["purchase_ttc"] or 0, current["sale_ttc"] or 0, current["vat_rate"] or 0,
+             item["purchase_ttc"] or 0, item["sale_ttc"] or 0, item["vat_rate"] or 0))
+        db.execute("""UPDATE products SET purchase_price=?, sale_price=?, purchase_ttc=?, sale_ttc=?,
+            vat_rate=?, extra_cost_ttc=?, service_cost_ttc=?, competitors_json=? WHERE id=? AND user_id=?""",
+            tuple(item[field] for field in PRICE_SNAPSHOT_FIELDS) + (item["product_id"], item["user_id"]))
+        restored += 1
+    return restored
+
+
 with app.app_context():
     recovery = recover_if_needed(INSTANCE_DIR)
     if recovery:
@@ -450,15 +621,21 @@ def prepare_request():
     g.language = "fr"
     if session.get("user_id"):
         g.user = get_db().execute(
-            "SELECT id, email, name, phone, currency, theme, language, min_margin_percent, session_version "
+            "SELECT id, email, name, phone, currency, theme, language, min_margin_percent, session_version, "
+            "role, is_active, must_change_password "
             "FROM users WHERE id = ?",
             (session["user_id"],),
         ).fetchone()
-        if g.user is None or session.get("session_version") != g.user["session_version"]:
+        if (g.user is None or not g.user["is_active"]
+                or session.get("session_version") != g.user["session_version"]):
             session.clear()
             g.user = None
         else:
             g.language = g.user["language"] if g.user["language"] in LANGUAGES else "fr"
+            if g.user["must_change_password"] and request.endpoint not in {
+                "first_password", "set_account_password", "logout", "static"
+            }:
+                return redirect(url_for("first_password"))
     if "csrf_token" not in session:
         session["csrf_token"] = secrets.token_urlsafe(32)
 
@@ -491,8 +668,10 @@ def add_security_headers(response):
     response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
     if request.is_secure:
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
-    if request.endpoint in {"login", "register", "profile"}:
+    if request.endpoint in {"login", "register", "profile", "set_account_password"}:
         response.headers.setdefault("Cache-Control", "no-store")
+    if request.endpoint == "set_account_password":
+        response.headers["Referrer-Policy"] = "no-referrer"
     return response
 
 
@@ -532,6 +711,16 @@ def login_required(view):
     def wrapped(*args, **kwargs):
         if g.user is None:
             return redirect(url_for("login"))
+        return view(*args, **kwargs)
+    return wrapped
+
+
+def admin_required(view):
+    @wraps(view)
+    @login_required
+    def wrapped(*args, **kwargs):
+        if g.user["role"] != "admin":
+            abort(403)
         return view(*args, **kwargs)
     return wrapped
 
@@ -818,39 +1007,78 @@ def index():
     return redirect(url_for("dashboard" if g.user else "login"))
 
 
+def seed_amopi_catalogue(db, user_id):
+    """Add the bundled starter catalog and private image copies for a new amopi.net account."""
+    catalogue_path = BASE_DIR / "catalogue.json"
+    payload = json.loads(catalogue_path.read_text(encoding="utf-8"))
+    products = payload.get("products", [])
+    if len(products) != 18:
+        raise ValueError("Le catalogue de démarrage doit contenir 18 produits.")
+
+    PRODUCT_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+    copied_photos = []
+    try:
+        for item in products:
+            source_relative = item.get("photo", "")
+            source = (BASE_DIR / source_relative).resolve()
+            if not source_relative or BASE_DIR not in source.parents or not source.is_file():
+                raise ValueError(f"Photo du catalogue absente : {source_relative}")
+
+            photo_name = f"{secrets.token_hex(20)}{source.suffix.lower()}"
+            photo_target = PRODUCT_IMAGE_DIR / photo_name
+            shutil.copy2(source, photo_target)
+            copied_photos.append(photo_target)
+
+            vat = float(payload.get("vat_rate", 20))
+            factor = 1 + vat / 100
+            purchase_ht = float(item["purchase_ht"])
+            sale_ht = float(item["sale_ht"])
+            service_ht = float(item.get("service_ht", 0))
+            competitors = []
+            for comp in item.get("competitors", []):
+                source_note = comp.get("source", "")
+                if not comp.get("url") or "page de catégorie" in source_note.lower() or "page catalogue" in source_note.lower():
+                    notes = "Tarif HT relevé; aucune fiche produit directe confirmée. " + source_note
+                elif "photo fournie" in source_note or "non revalidé" in source_note:
+                    notes = "Prix HT repris du tableau fourni; non revalidé en ligne."
+                else:
+                    notes = "Prix HT affiché sur la fiche consultée; tarif susceptible d’évoluer. " + source_note
+                competitors.append({
+                    "brand": comp["brand"],
+                    "price": round(float(comp["ht"]) * factor, 2),
+                    "url": comp.get("url", ""),
+                    "notes": notes[:300],
+                })
+
+            cursor = db.execute("""INSERT INTO products
+                (user_id, name, product_code, manufacturer, supplier_ref, barcode, supplier,
+                 purchase_price, sale_price, purchase_ttc, sale_ttc, vat_rate, extra_cost_ttc,
+                 quantity, notes, photo_path, service_description, service_cost_ttc,
+                 competitors_json, created_at)
+                VALUES (?, ?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, 0, 1, ?, ?, ?, ?, ?, ?)""",
+                (user_id, item["name"].strip(), item.get("product_code", ""),
+                 item.get("manufacturer", ""), item.get("supplier_ref", ""),
+                 round(purchase_ht, 2), round(sale_ht + service_ht, 2),
+                 round(purchase_ht * factor, 2), round((sale_ht + service_ht) * factor, 2),
+                 vat, item.get("notes", ""), photo_name,
+                 f"Prestation (HT, source photo) : {service_ht:.2f} €" if service_ht else "",
+                 round(service_ht * factor, 2), json.dumps(competitors, ensure_ascii=False),
+                 datetime.now().astimezone().isoformat()))
+            save_competitor_brands(db, user_id, competitors)
+        return len(products)
+    except Exception:
+        db.rollback()
+        for photo in copied_photos:
+            photo.unlink(missing_ok=True)
+        raise
+
+
 @app.route("/inscription", methods=["GET", "POST"])
 def register():
     if g.user:
         return redirect(url_for("dashboard"))
-    if request.method == "POST":
-        email = request.form.get("email", "").strip().lower()
-        name = request.form.get("name", "").strip()
-        phone = request.form.get("phone", "").strip()
-        password = request.form.get("password", "")
-        if not name or len(name) > 100:
-            flash("Saisissez votre nom (100 caractères maximum).", "error")
-        elif not email or "@" not in email or len(email) > 254:
-            flash("Saisissez une adresse e-mail valide.", "error")
-        elif len(phone) > 30 or (phone and not all(char.isdigit() or char in "+ ().-" for char in phone)):
-            flash("Saisissez un numéro de téléphone valide.", "error")
-        elif len(password) < 8 or len(password) > 256:
-            flash("Le nouveau mot de passe doit contenir entre 8 et 256 caractères.", "error")
-        else:
-            try:
-                db = get_db()
-                cursor = db.execute("INSERT INTO users (email, name, phone, password_hash, created_at) VALUES (?, ?, ?, ?, ?)",
-                                    (email, name, phone, generate_password_hash(password), datetime.utcnow().isoformat()))
-                db.commit()
-                session.clear()
-                session.permanent = True
-                session["user_id"] = cursor.lastrowid
-                session["session_version"] = 0
-                session["csrf_token"] = secrets.token_urlsafe(32)
-                flash("Votre compte est prêt. Vous pouvez créer votre première fiche produit.", "success")
-                return redirect(url_for("dashboard"))
-            except sqlite3.IntegrityError:
-                flash("Un compte existe déjà avec cette adresse e-mail.", "error")
-    return render_template("register.html")
+    flash("Les inscriptions sont fermées. Demandez un accès à l’administrateur Nombro.", "error")
+    return redirect(url_for("login"))
 
 
 @app.route("/profil", methods=["GET", "POST"])
@@ -920,6 +1148,72 @@ def change_password():
     return redirect(url_for("profile"))
 
 
+@app.route("/mot-de-passe-initial", methods=["GET", "POST"])
+@login_required
+def first_password():
+    if not g.user["must_change_password"]:
+        return redirect(url_for("dashboard"))
+    if request.method == "POST":
+        password = request.form.get("new_password", "")
+        confirmation = request.form.get("confirm_password", "")
+        if len(password) < 8 or len(password) > 256:
+            flash("Le nouveau mot de passe doit contenir entre 8 et 256 caractères.", "error")
+        elif password != confirmation:
+            flash("La confirmation du nouveau mot de passe ne correspond pas.", "error")
+        else:
+            db = get_db()
+            db.execute("""UPDATE users SET password_hash=?, must_change_password=0,
+                setup_token_hash=NULL, setup_token_expires_at=NULL,
+                session_version=session_version+1 WHERE id=?""",
+                       (generate_password_hash(password), g.user["id"]))
+            db.commit()
+            establish_login(g.user["id"])
+            flash("Votre mot de passe a été changé.", "success")
+            return redirect(url_for("dashboard"))
+    return render_template("first_password.html")
+
+
+@app.route("/compte/configurer/<token>", methods=["GET", "POST"])
+def set_account_password(token):
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    db = get_db()
+    user = db.execute("""SELECT id, email, name FROM users
+        WHERE setup_token_hash=? AND setup_token_expires_at>=?""",
+        (token_hash, int(time.time()))).fetchone()
+    if not user:
+        return render_template("account_setup.html", valid_token=False)
+    if request.method == "POST":
+        password = request.form.get("new_password", "")
+        confirmation = request.form.get("confirm_password", "")
+        if len(password) < 8 or len(password) > 256:
+            flash("Le nouveau mot de passe doit contenir entre 8 et 256 caractères.", "error")
+        elif password != confirmation:
+            flash("La confirmation du nouveau mot de passe ne correspond pas.", "error")
+        else:
+            try:
+                db.execute("""UPDATE users SET password_hash=?, is_active=1, must_change_password=0,
+                    setup_token_hash=NULL, setup_token_expires_at=NULL,
+                    session_version=session_version+1 WHERE id=?""",
+                    (generate_password_hash(password), user["id"]))
+                seeded = 0
+                if user["email"].lower().endswith("@amopi.net") and not db.execute(
+                    "SELECT 1 FROM products WHERE user_id=? LIMIT 1", (user["id"],)).fetchone():
+                    seeded = seed_amopi_catalogue(db, user["id"])
+                db.commit()
+            except Exception:
+                db.rollback()
+                app.logger.exception("Account password setup failed")
+                flash("La configuration du compte a échoué. Demandez un nouveau lien à l’administrateur.", "error")
+                return render_template("account_setup.html", valid_token=True)
+            establish_login(user["id"])
+            if seeded:
+                flash(f"Votre accès est activé. Le catalogue de démarrage ({seeded} produits) a été ajouté.", "success")
+            else:
+                flash("Votre mot de passe est configuré et votre accès est activé.", "success")
+            return redirect(url_for("dashboard"))
+    return render_template("account_setup.html", valid_token=True)
+
+
 def establish_login(user_id):
     version = get_db().execute("SELECT session_version FROM users WHERE id = ?", (user_id,)).fetchone()
     session.clear()
@@ -943,13 +1237,264 @@ def login():
             user = get_db().execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
             password_hash = user["password_hash"] if user else DUMMY_PASSWORD_HASH
             password_valid = check_password_hash(password_hash, password)
-            if user and password_valid:
+            if user and password_valid and user["is_active"]:
                 clear_login_failures(key_hash)
                 establish_login(user["id"])
+                if user["must_change_password"]:
+                    return redirect(url_for("first_password"))
                 return redirect(url_for("dashboard"))
             record_login_failure(key_hash)
             flash("E-mail ou mot de passe incorrect.", "error")
     return render_template("login.html")
+
+
+@app.get("/admin/utilisateurs")
+@admin_required
+def admin_users():
+    users = get_db().execute("""SELECT u.id, u.email, u.name, u.role, u.is_active,
+        u.must_change_password, u.setup_token_hash, u.setup_token_expires_at,
+        u.created_at, COUNT(p.id) AS product_count
+        FROM users u LEFT JOIN products p ON p.user_id=u.id
+        GROUP BY u.id ORDER BY u.created_at, u.id""").fetchall()
+    return render_template("admin_users.html", users=users)
+
+
+@app.post("/admin/utilisateurs/creer")
+@admin_required
+def admin_create_user():
+    email = request.form.get("email", "").strip().lower()
+    name = request.form.get("name", "").strip()
+    role = request.form.get("role", "user")
+    if not name or len(name) > 100:
+        flash("Saisissez un nom (100 caractères maximum).", "error")
+        return redirect(url_for("admin_users"))
+    if not email or "@" not in email or len(email) > 254:
+        flash("Saisissez une adresse e-mail valide.", "error")
+        return redirect(url_for("admin_users"))
+    if role not in {"user", "admin"}:
+        abort(400)
+    token = secrets.token_urlsafe(32)
+    db = get_db()
+    try:
+        cursor = db.execute("""INSERT INTO users
+            (email, name, password_hash, role, is_active, must_change_password,
+             setup_token_hash, setup_token_expires_at, created_at)
+            VALUES (?, ?, ?, ?, 0, 1, ?, ?, ?)""",
+            (email, name, generate_password_hash(secrets.token_urlsafe(48)), role,
+             hashlib.sha256(token.encode("utf-8")).hexdigest(), int(time.time()) + 86400,
+             datetime.now().astimezone().isoformat(timespec="seconds")))
+        db.commit()
+    except sqlite3.IntegrityError:
+        db.rollback()
+        flash("Un compte existe déjà avec cette adresse e-mail.", "error")
+        return redirect(url_for("admin_users"))
+    except Exception as error:
+        db.rollback()
+        app.logger.exception("Admin account creation failed")
+        flash("La création du compte a échoué. Vérifiez le catalogue et les photos installés.", "error")
+        return redirect(url_for("admin_users"))
+    try:
+        send_account_setup_email(email, name, token)
+        flash(f"Compte créé. Un lien de configuration valable 24 heures a été envoyé à {email}.", "success")
+    except Exception:
+        app.logger.exception("Nombro account setup email could not be sent")
+        flash(f"Le compte est créé mais reste en attente : l’e-mail n’a pas pu être envoyé à {email}. Configurez le SMTP puis utilisez « Renvoyer le lien ».", "error")
+    return redirect(url_for("admin_users"))
+
+
+@app.post("/admin/utilisateurs/<int:user_id>/suspendre")
+@admin_required
+def admin_toggle_user(user_id):
+    db = get_db()
+    target = db.execute("SELECT id, email, role, is_active, must_change_password FROM users WHERE id=?", (user_id,)).fetchone()
+    if not target:
+        abort(404)
+    if user_id == g.user["id"]:
+        flash("Vous ne pouvez pas suspendre votre propre compte.", "error")
+    elif not target["is_active"] and target["must_change_password"]:
+        flash("Ce compte doit d’abord configurer son mot de passe depuis le lien reçu par e-mail.", "error")
+    elif target["is_active"] and target["role"] == "admin":
+        count = db.execute("SELECT COUNT(*) FROM users WHERE role='admin' AND is_active=1").fetchone()[0]
+        if count <= 1:
+            flash("Le dernier administrateur actif ne peut pas être suspendu.", "error")
+        else:
+            db.execute("UPDATE users SET is_active=0, session_version=session_version+1 WHERE id=?", (user_id,))
+            db.commit()
+            flash(f"Le compte {target['email']} est suspendu.", "success")
+    else:
+        db.execute("UPDATE users SET is_active=?, session_version=session_version+1 WHERE id=?",
+                   (0 if target["is_active"] else 1, user_id))
+        db.commit()
+        flash(f"Le compte {target['email']} a été {'suspendu' if target['is_active'] else 'réactivé'}.", "success")
+    return redirect(url_for("admin_users"))
+
+
+@app.post("/admin/utilisateurs/<int:user_id>/role")
+@admin_required
+def admin_toggle_role(user_id):
+    db = get_db()
+    target = db.execute("SELECT id, email, role, is_active FROM users WHERE id=?", (user_id,)).fetchone()
+    if not target:
+        abort(404)
+    new_role = "user" if target["role"] == "admin" else "admin"
+    if target["role"] == "admin" and target["is_active"]:
+        count = db.execute("SELECT COUNT(*) FROM users WHERE role='admin' AND is_active=1").fetchone()[0]
+        if count <= 1:
+            flash("Le dernier administrateur actif ne peut pas perdre ses droits.", "error")
+            return redirect(url_for("admin_users"))
+    db.execute("UPDATE users SET role=?, session_version=session_version+1 WHERE id=?", (new_role, user_id))
+    db.commit()
+    flash(f"Rôle de {target['email']} : {'administrateur' if new_role == 'admin' else 'utilisateur'}.", "success")
+    return redirect(url_for("admin_users"))
+
+
+@app.post("/admin/utilisateurs/<int:user_id>/reinitialiser")
+@admin_required
+def admin_reset_password(user_id):
+    db = get_db()
+    target = db.execute("SELECT id, email, name FROM users WHERE id=?", (user_id,)).fetchone()
+    if not target:
+        abort(404)
+    token = secrets.token_urlsafe(32)
+    db.execute("""UPDATE users SET password_hash=?, must_change_password=1,
+        setup_token_hash=?, setup_token_expires_at=?, session_version=session_version+1 WHERE id=?""",
+        (generate_password_hash(secrets.token_urlsafe(48)), hashlib.sha256(token.encode("utf-8")).hexdigest(),
+         int(time.time()) + 86400, user_id))
+    db.commit()
+    try:
+        send_account_setup_email(target["email"], target["name"], token)
+        flash(f"Un nouveau lien de configuration valable 24 heures a été envoyé à {target['email']}.", "success")
+    except Exception:
+        app.logger.exception("Nombro password reset email could not be sent")
+        flash(f"Le lien de réinitialisation n’a pas pu être envoyé à {target['email']}. Configurez le SMTP puis utilisez « Renvoyer le lien ».", "error")
+    return redirect(url_for("admin_users"))
+
+
+@app.post("/admin/utilisateurs/<int:user_id>/renvoyer-lien")
+@admin_required
+def admin_resend_setup_email(user_id):
+    db = get_db()
+    target = db.execute("SELECT id, email, name, is_active FROM users WHERE id=?", (user_id,)).fetchone()
+    if not target:
+        abort(404)
+    token = secrets.token_urlsafe(32)
+    db.execute("""UPDATE users SET setup_token_hash=?, setup_token_expires_at=? WHERE id=?""",
+        (hashlib.sha256(token.encode("utf-8")).hexdigest(), int(time.time()) + 86400, user_id))
+    db.commit()
+    try:
+        send_account_setup_email(target["email"], target["name"], token)
+        flash(f"Le lien de configuration a été envoyé à {target['email']}.", "success")
+    except Exception:
+        app.logger.exception("Nombro account setup email could not be resent")
+        flash(f"L’e-mail n’a pas pu être envoyé à {target['email']}. Vérifiez la configuration SMTP.", "error")
+    return redirect(url_for("admin_users"))
+
+
+@app.post("/admin/utilisateurs/<int:user_id>/supprimer")
+@admin_required
+def admin_delete_user(user_id):
+    db = get_db()
+    target = db.execute("SELECT id, email, role, is_active FROM users WHERE id=?", (user_id,)).fetchone()
+    if not target:
+        abort(404)
+    if user_id == g.user["id"]:
+        flash("Vous ne pouvez pas supprimer votre propre compte.", "error")
+    elif target["role"] == "admin" and target["is_active"] and db.execute(
+        "SELECT COUNT(*) FROM users WHERE role='admin' AND is_active=1").fetchone()[0] <= 1:
+        flash("Le dernier administrateur actif ne peut pas être supprimé.", "error")
+    else:
+        photos = [row[0] for row in db.execute("SELECT photo_path FROM products WHERE user_id=?", (user_id,)).fetchall()]
+        db.execute("DELETE FROM price_snapshot_items WHERE user_id=?", (user_id,))
+        db.execute("DELETE FROM users WHERE id=?", (user_id,))
+        db.commit()
+        for photo in photos:
+            remove_product_photo(photo)
+        flash(f"Le compte {target['email']} et ses fiches ont été supprimés.", "success")
+    return redirect(url_for("admin_users"))
+
+
+@app.get("/admin/sauvegardes")
+@admin_required
+def admin_backups():
+    snapshots = get_db().execute("""SELECT s.id, s.captured_at, s.phase, s.note, s.triggered_by,
+        COUNT(i.product_id) AS product_count
+        FROM price_snapshots s LEFT JOIN price_snapshot_items i ON i.snapshot_id=s.id
+        GROUP BY s.id ORDER BY s.captured_at DESC, s.id DESC LIMIT 400""").fetchall()
+    return render_template("admin_backups.html", snapshots=snapshots)
+
+
+@app.post("/admin/sauvegardes/<int:snapshot_id>/restaurer")
+@admin_required
+def admin_restore_snapshot(snapshot_id):
+    db = get_db()
+    target = db.execute("SELECT id FROM price_snapshots WHERE id=?", (snapshot_id,)).fetchone()
+    if not target:
+        abort(404)
+    try:
+        create_price_snapshot(db, "avant-restauration", f"Avant restauration de la capture {snapshot_id}", g.user["id"])
+        restored = restore_price_snapshot(db, snapshot_id, g.user["id"])
+        if restored is None:
+            db.rollback()
+            abort(404)
+        create_price_snapshot(db, "apres-restauration", f"Après restauration de la capture {snapshot_id}; {restored} fiche(s) modifiée(s)", g.user["id"])
+        db.commit()
+    except Exception:
+        db.rollback()
+        app.logger.exception("Price snapshot restore failed")
+        flash("La restauration a échoué ; les prix n’ont pas été modifiés.", "error")
+        return redirect(url_for("admin_backups"))
+    flash(f"Capture restaurée : {restored} fiche(s) de prix mise(s) à jour. Les autres informations produit sont conservées.", "success")
+    return redirect(url_for("admin_backups"))
+
+
+@app.get("/admin/historique-prix")
+@admin_required
+def admin_price_history():
+    db = get_db()
+    days = request.args.get("jours", "180")
+    days = int(days) if days in {"180", "365"} else 180
+    products = db.execute("""SELECT p.id AS product_id, p.user_id, p.name AS product_name,
+        u.email FROM products p JOIN users u ON u.id=p.user_id
+        ORDER BY p.name COLLATE NOCASE""").fetchall()
+    product_id = request.args.get("produit", "")
+    available_ids = {str(row["product_id"]) for row in products}
+    if product_id not in available_ids:
+        product_id = str(products[0]["product_id"]) if products else ""
+    history = []
+    chart_points = []
+    selected_product = next((row for row in products if str(row["product_id"]) == product_id), None)
+    if selected_product:
+        since = (datetime.now().astimezone() - timedelta(days=days)).isoformat(timespec="seconds")
+        snapshot_rows = db.execute("""SELECT s.captured_at, s.phase, s.note, i.purchase_ttc, i.sale_ttc
+            FROM price_snapshot_items i JOIN price_snapshots s ON s.id=i.snapshot_id
+            WHERE i.product_id=? AND i.user_id=? AND s.captured_at>=?
+            ORDER BY s.captured_at, s.id""", (int(product_id), selected_product["user_id"], since)).fetchall()
+        history = [dict(row) for row in snapshot_rows]
+        edits = db.execute("""SELECT changed_at, new_purchase_ttc AS purchase_ttc,
+            new_sale_ttc AS sale_ttc FROM price_history
+            WHERE product_id=? AND user_id=? AND changed_at>=? ORDER BY changed_at""",
+            (int(product_id), selected_product["user_id"], since)).fetchall()
+        history.extend({"captured_at": row["changed_at"], "phase": "modification",
+                        "note": "Modification manuelle", "purchase_ttc": row["purchase_ttc"],
+                        "sale_ttc": row["sale_ttc"]} for row in edits)
+        def history_sort_key(row):
+            value = row["captured_at"].replace("Z", "+00:00")
+            parsed = datetime.fromisoformat(value)
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            return parsed.timestamp()
+        history.sort(key=history_sort_key)
+        values = [float(row["purchase_ttc"] or 0) for row in history]
+        if values:
+            low, high = min(values), max(values)
+            span = high - low
+            for index, row in enumerate(history):
+                x = 40 + (680 * index / max(len(history) - 1, 1))
+                y = 190 - ((float(row["purchase_ttc"] or 0) - low) / span * 155) if span else 112.5
+                chart_points.append({"x": round(x, 1), "y": round(y, 1), "price": row["purchase_ttc"], "date": row["captured_at"]})
+    return render_template("admin_price_history.html", products=products, history=history,
+                           chart_points=chart_points, product_id=product_id, days=days,
+                           selected_product=selected_product)
 
 
 @app.patch("/api/preferences/theme")

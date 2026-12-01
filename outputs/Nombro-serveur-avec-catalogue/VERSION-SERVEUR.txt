@@ -1,0 +1,3 @@
+Nombro serveur - version mise à jour le 27/11/2026
+Contient la version serveur de l’application et le catalogue de 18 produits avec photos, références et comparatifs fournisseurs.
+Cette archive est destinée à une mise à jour par-dessus le dossier Nombro existant. Elle ne contient pas instance/, la base utilisateur, les secrets ni le venv Python.

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Sauvegardes · Nombro{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{{ url_for('dashboard') }}">Récapitulatif</a><span>/</span> Sauvegardes</div>
+<section class="admin-page">
+  <header class="admin-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> PROTECTION DES PRIX</div><h1>Sauvegardes et restauration</h1><p>Snapshots quotidiens des prix et offres concurrentes. Les captures sont conservées pendant un an.</p></div><a class="button button-outline" href="{{ url_for('admin_price_history') }}">Voir l’évolution des prix →</a></header>
+  <div class="admin-note"><strong>Planification :</strong> chaque jour à 02:00, Nombro capture les prix avant et après le traitement quotidien. Le lundi à 13:30, le vérificateur peut mettre à jour les offres concurrentes lorsqu’il confirme une fiche directe, sa référence et la mention HT/TTC. Il ne modifie pas les prix d’achat et ne consulte pas les API/EDI fournisseurs. Les captures quotidiennes sont identiques lorsqu’aucun tarif n’a changé. Le service systemd et le serveur doivent être actifs.</div>
+  <section class="admin-panel">
+    <div class="admin-panel-heading"><div><span class="card-kicker">JOURNAL DES SNAPSHOTS</span><h2>{{ snapshots|length }} capture(s) récente(s)</h2></div></div>
+    <div class="admin-table-wrap"><table class="admin-table backup-admin-table"><thead><tr><th>Date et heure</th><th>Phase</th><th>Fiches archivées</th><th>Détail</th><th>Restauration</th></tr></thead><tbody>
+    {% for item in snapshots %}<tr><td>{{ item.captured_at|replace('T',' ') }}</td><td>{{ item.phase|replace('-', ' ')|capitalize }}</td><td>{{ item.product_count }}</td><td>{{ item.note or '—' }}</td><td><form method="post" action="{{ url_for('admin_restore_snapshot', snapshot_id=item.id) }}" onsubmit="return confirm('Restaurer les prix et tarifs concurrents de cette capture ? Les autres informations des fiches seront conservées.');"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button button-small button-outline" type="submit">Restaurer cette capture</button></form></td></tr>
+    {% else %}<tr><td colspan="5">Aucun snapshot pour le moment. Le premier sera créé à 02:00 après installation du minuteur.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  <p class="admin-hint">La restauration remet les prix d’achat/vente, la TVA, les frais liés aux prix et les tarifs concurrents pour les fiches encore présentes. Elle ne supprime pas les fiches créées après la capture et ne restaure pas une fiche supprimée. Les archives complètes de base, photos et clé restent gérées par <code>nombro_backup.py</code>.</p>
+</section>
+{% endblock %}

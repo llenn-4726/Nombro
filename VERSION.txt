@@ -1,0 +1,4 @@
+Nombro serveur complet — 2026-11-30
+Comptes administrés, liens de configuration e-mail, catalogue 18 produits,
+mode de secours hors ligne, snapshots et restauration, sauvegardes automatiques,
+vérification hebdomadaire des offres concurrentes.

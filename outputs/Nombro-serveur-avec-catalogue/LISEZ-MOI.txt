@@ -1,0 +1,15 @@
+NOMBRO - IMPORT CATALOGUE FOURNISSEURS
+
+Contenu : 18 produits retranscrits de la photo fournie, 18 photos, prix d'achat/vente et prestation en HT convertis en TTC à 20 %, ainsi que les cellules de concurrence Solumag, Gentag et Clemsys visibles sur la photo.
+
+Attention prix : les valeurs des cellules concurrentes non marquées « vérifié en ligne » sont recopiées de la photo et n'ont pas été actualisées sur les sites. Les prix publics changent et les références ou variantes de plusieurs lignes sont incomplètes. Les notes de chaque fiche signalent les correspondances incertaines. Relire les références, tarifs et TVA avant de commander ou de publier.
+
+Installation sur le PC serveur :
+1. Décompresser cette archive dans le dossier Nombro qui contient app.py, requirements.txt, .venv et instance.
+2. Depuis un terminal, se placer dans ce dossier Nombro.
+3. Voir les comptes et nombres de produits : .venv/bin/python import_catalogue.py --list-users
+4. Faire l'import dans le compte voulu : .venv/bin/python import_catalogue.py --email 'adresse-du-compte'
+
+Le script crée automatiquement une copie de la base avant toute modification dans instance/backups/avant-import-catalogue-AAAAmmjj-HHMMSS.sqlite3. Les fiches déjà présentes (même nom ou même référence fournisseur) sont ignorées. Les nouvelles photos sont copiées dans instance/product-images. L'import ne supprime aucune fiche existante.
+
+Sources d'images : liens directs de fiches fabricant ou revendeur trouvées en ligne; certaines variantes illustrées sont de la même famille mais non garanties identiques à la référence de la photo. Pour iiyama, Zebra et Epson, images de fiche constructeur ou distributeur; pour les autres, fiche produit de revendeur.

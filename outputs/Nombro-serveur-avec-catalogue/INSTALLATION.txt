@@ -1,0 +1,22 @@
+MISE À JOUR DU SERVEUR NOMBRO AVEC LE CATALOGUE
+
+Cette archive contient les fichiers serveur Nombro à jour, le catalogue de 18 produits de la photo, les photos, les références, les liens concurrents et le script d’import.
+
+À faire sur le PC serveur, dans le dossier Nombro qui contient déjà instance/ et .venv/ :
+
+1. Copier ce ZIP dans Téléchargements.
+2. Dans le terminal, ouvrir le dossier de l’application Nombro puis arrêter le service :
+   systemctl --user stop nombro-server.service
+3. Décompresser l’archive dans le dossier courant :
+   unzip -o "$HOME/Téléchargements/Nombro-serveur-avec-catalogue-2026-11-27.zip" -d "$PWD"
+4. Vérifier le compte à alimenter :
+   .venv/bin/python import_catalogue.py --list-users
+5. Importer les fiches dans le compte voulu :
+   .venv/bin/python import_catalogue.py --email 'adresse-du-compte'
+6. Redémarrer le serveur :
+   systemctl --user restart nombro-server.service
+   systemctl --user status nombro-server.service --no-pager
+
+Le ZIP est conçu pour être extrait par-dessus le dossier d’application existant. Il ne contient ni base de données, ni secret, ni environnement virtuel : tes données actuelles restent dans instance/. Avant l’import, le script crée une sauvegarde de la base dans instance/backups/. Les fiches déjà présentes sont ignorées. Les photos sont copiées dans instance/product-images/.
+
+Les prix comparatifs repris de la photo ne sont pas tous actualisés en ligne; les fiches indiquent lesquels ont été revérifiés et les variantes à confirmer.

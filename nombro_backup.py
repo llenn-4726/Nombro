@@ -259,6 +259,12 @@ def recover_if_needed(instance_dir=None, backup_dir=None):
     if check_sqlite(database):
         # Repair missing photo files without replacing a healthy current database.
         with sqlite3.connect(database) as db:
+            product_columns = {row[1] for row in db.execute("PRAGMA table_info(products)")}
+            # Older Nombro databases are upgraded by app.init_db() immediately
+            # after this recovery check. Do not make startup fail before that
+            # migration has had a chance to add photo_path.
+            if "photo_path" not in product_columns:
+                return None
             referenced = {row[0] for row in db.execute("SELECT photo_path FROM products WHERE photo_path != ''")}
         photo_dir = instance_dir / "product-images"
         missing = {Path(name).name for name in referenced if not (photo_dir / Path(name).name).is_file()}

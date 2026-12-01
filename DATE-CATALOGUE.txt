@@ -1,0 +1,4 @@
+Catalogue de démarrage et comparatif tarifaire : relevé du 27 novembre 2026.
+18 produits, photos associées et 27 offres de concurrence dans le relevé fourni.
+Ce fichier est un point de départ daté, pas un flux tarifaire en temps réel.
+Les cas ambigus et les offres sans prix sont détaillés dans RAPPORT-CHANGEMENTS.md.
